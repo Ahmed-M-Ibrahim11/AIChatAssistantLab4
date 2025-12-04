@@ -1,0 +1,464 @@
+﻿@{
+    ViewBag.Title = "GPT Assistant";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewBag.Title</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --background-light: #f8f9fa;
+            --background-dark: #121212;
+            --text-light: #000;
+            --text-dark: #fff;
+            --user-message-bg: #dc3545;
+            --bot-message-bg: #6c757d;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--background-light);
+            color: var(--text-light);
+            font-family: 'Arial', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body.dark-mode {
+            background-color: var(--background-dark);
+            color: var(--text-dark);
+        }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 800px;
+            margin: auto;
+            border-radius: 15px;
+            background: white;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            background-color: var(--background-light);
+            transition: background-color 0.3s;
+        }
+
+        body.dark-mode .chat-container {
+            background-color: var(--background-dark);
+        }
+
+        .chat-header {
+            background: #dc3545;
+            color: white;
+            padding: 1rem;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            position: relative;
+        }
+
+        .chat-header .header-buttons {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-header button {
+            background: white;
+            color: #dc3545;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        #chat-box {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            background: var(--background-light);
+            scroll-behavior: smooth;
+            transition: background-color 0.3s;
+        }
+
+        body.dark-mode #chat-box {
+            background: var(--background-dark);
+        }
+
+        .message {
+            margin: 1rem 0;
+            padding: 1rem;
+            border-radius: 15px;
+            max-width: 75%;
+            animation: fadeIn 0.5s;
+        }
+
+        .user {
+            background: var(--user-message-bg);
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .bot {
+            background: var(--bot-message-bg);
+            color: white;
+            margin-right: auto;
+            text-align: left;
+        }
+
+        .typing-indicator {
+            padding: 1rem;
+            display: none;
+            color: #666;
+            text-align: center;
+        }
+
+        .input-container {
+            padding: 1rem;
+            background: var(--background-light);
+            border-top: 1px solid #dee2e6;
+            transition: background-color 0.3s;
+        }
+
+        body.dark-mode .input-container {
+            background: var(--background-dark);
+        }
+
+        .upload-buttons {
+            display: flex;
+            gap: 10px;
+            padding: 0 1rem 1rem;
+        }
+
+        .custom-upload-btn {
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 25px;
+            padding: 8px 15px;
+        }
+
+        .custom-upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .custom-upload-btn input[type="file"] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        #imagePreview, #filePreview {
+            margin: 10px 1rem;
+            border: 2px dashed #ddd;
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            display: none;
+        }
+
+        .preview-image {
+            max-width: 200px;
+            max-height: 150px;
+            border-radius: 8px;
+            margin: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .file-details {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            margin: 5px 0;
+        }
+
+        body.dark-mode .file-details {
+            background: #333;
+        }
+
+        .file-details p {
+            margin: 0;
+            font-size: 0.9rem;
+            color: #333;
+        }
+
+        body.dark-mode .file-details p {
+            color: #ddd;
+        }
+
+        .remove-preview {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: #dc3545;
+            color: white;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: none;
+        }
+
+        /* Escape Razor parsing for CSS rules */
+        @@keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <i class="fas fa-robot"></i> GPT Assistant
+            <div class="header-buttons">
+                <button onclick="toggleDarkMode()" title="Toggle Dark Mode">
+                    <i class="fas fa-adjust"></i>
+                </button>
+                <button onclick="clearChat()" title="Clear Chat">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="chat-box">
+            <div class="system-message">Start a conversation with the AI assistant...</div>
+        </div>
+
+        <div class="typing-indicator" id="typing-indicator">
+            <i class="fas fa-circle-notch fa-spin"></i> AI is thinking...
+        </div>
+
+        <div class="input-container">
+            <div class="upload-buttons">
+                <div class="custom-upload-btn btn btn-primary">
+                    <i class="fas fa-file-upload"></i> Upload File
+                    <input type="file" id="fileInput" onchange="previewFile()">
+                </div>
+
+                <div class="custom-upload-btn btn btn-info">
+                    <i class="fas fa-camera"></i> Upload Image
+                    <input type="file" id="imageInput" accept="image/*" onchange="previewImage(event)">
+                </div>
+            </div>
+
+            <div id="filePreview"></div>
+            <div id="imagePreview"></div>
+
+            <div class="input-group">
+                <input type="text"
+                       id="userInput"
+                       class="form-control"
+                       placeholder="Type your message..."
+                       onkeypress="if(event.key === 'Enter') sendMessage()">
+                <button class="btn btn-danger" onclick="sendMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Function to preview the file details
+        function previewFile() {
+            const fileInput = document.getElementById('fileInput');
+            const filePreview = document.getElementById('filePreview');
+            const file = fileInput.files[0];
+
+            if (file) {
+                const fileSize = (file.size / 1024).toFixed(2); // Size in KB
+                filePreview.innerHTML = `
+                    <div style="position:relative; display:inline-block;">
+                        <div class="file-details">
+                            <p><strong>File:</strong> ${file.name}</p>
+                            <p><strong>Size:</strong> ${fileSize} KB</p>
+                            <p><strong>Type:</strong> ${file.type || 'Unknown'}</p>
+                        </div>
+                        <button class="remove-preview" onclick="clearFile()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>`;
+                filePreview.style.display = 'block';
+            } else {
+                filePreview.style.display = 'none';
+            }
+        }
+
+        // Function to clear the file preview
+        function clearFile() {
+            document.getElementById('fileInput').value = '';
+            document.getElementById('filePreview').innerHTML = '';
+            document.getElementById('filePreview').style.display = 'none';
+        }
+
+        // Function to preview the image
+        function previewImage(event) {
+            const file = event.target.files[0];
+            const preview = document.getElementById('imagePreview');
+
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+
+                reader.onload = (e) => {
+                    preview.innerHTML = `
+                        <div style="position:relative; display:inline-block;">
+                            <img src="${e.target.result}"
+                                 class="preview-image"
+                                 alt="Image Preview">
+                            <button class="remove-preview"
+                                    onclick="clearImage()">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>`;
+                    preview.style.display = 'block';
+                };
+
+                reader.readAsDataURL(file);
+            } else {
+                preview.style.display = 'none';
+            }
+        }
+
+        // Function to clear the image preview
+        function clearImage() {
+            document.getElementById('imageInput').value = '';
+            document.getElementById('imagePreview').innerHTML = '';
+            document.getElementById('imagePreview').style.display = 'none';
+        }
+
+        // Function to send the message
+        async function sendMessage() {
+            const userInput = document.getElementById("userInput");
+            const fileInput = document.getElementById("fileInput");
+            const imageInput = document.getElementById("imageInput");
+            const chatBox = document.getElementById("chat-box");
+
+            const formData = new FormData();
+
+            if (userInput.value.trim()) formData.append("message", userInput.value.trim());
+            if (fileInput.files[0]) formData.append("file", fileInput.files[0]);
+            if (imageInput.files[0]) formData.append("image", imageInput.files[0]);
+
+            // Add the image preview to the chat
+            if (imageInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    chatBox.innerHTML += `
+                        <div class="message user">
+                            <img src="${e.target.result}"
+                                 class="preview-image"
+                                 alt="Uploaded Image">
+                        </div>`;
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                };
+                reader.readAsDataURL(imageInput.files[0]);
+            }
+
+            // Add the file details to the chat
+            if (fileInput.files[0]) {
+                const file = fileInput.files[0];
+                const fileSize = (file.size / 1024).toFixed(2); // Size in KB
+                chatBox.innerHTML += `
+                    <div class="message user">
+                        <div class="file-details">
+                            <p><strong>File:</strong> ${file.name}</p>
+                            <p><strong>Size:</strong> ${fileSize} KB</p>
+                            <p><strong>Type:</strong> ${file.type || 'Unknown'}</p>
+                        </div>
+                    </div>`;
+            }
+
+            if (userInput.value.trim()) {
+                chatBox.innerHTML += `
+                    <div class="message user">
+                        ${userInput.value.trim()}
+                    </div>`;
+            }
+
+            userInput.value = '';
+            fileInput.value = '';
+            imageInput.value = '';
+            document.getElementById('filePreview').style.display = 'none';
+            document.getElementById('imagePreview').style.display = 'none';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            document.getElementById("typing-indicator").style.display = "block";
+
+            try {
+                const response = await fetch("/Chat/SendMessage", {
+                    method: "POST",
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                document.getElementById("typing-indicator").style.display = "none";
+
+                if (data.error) {
+                    chatBox.innerHTML += `
+                        <div class="message bot">
+                            ❌ Error: ${data.error}
+                        </div>`;
+                } else {
+                    chatBox.innerHTML += `
+                        <div class="message bot">
+                            ${data.response}
+                        </div>`;
+                }
+
+                chatBox.scrollTop = chatBox.scrollHeight;
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById("typing-indicator").style.display = "none";
+                chatBox.innerHTML += `
+                    <div class="message bot">
+                        ❌ Connection Error
+                    </div>`;
+            }
+        }
+
+        function clearChat() {
+            document.getElementById("chat-box").innerHTML = `
+                <div class="system-message">
+                    Start a conversation with the AI assistant...
+                </div>`;
+        }
+
+        function toggleDarkMode() {
+            document.body.classList.toggle("dark-mode");
+        }
+    </script>
+</body>
+</html>

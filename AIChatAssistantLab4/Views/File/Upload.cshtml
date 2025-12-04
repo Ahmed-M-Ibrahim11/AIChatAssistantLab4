@@ -1,0 +1,17 @@
+﻿@model AIChatAssistantLab4.Models.UploadViewModel
+
+<div class="container mt-4">
+    <h3>Upload file to index</h3>
+
+    @if(ViewBag.Message != null)
+    {
+        <div class="alert alert-success">@ViewBag.Message</div>
+    }
+
+    <form asp-action="Upload" asp-controller="File" enctype="multipart/form-data" method="post">
+        <div class="mb-3">
+            <input type="file" name="File" />
+        </div>
+        <button class="btn btn-primary">Upload & Index</button>
+    </form>
+</div>

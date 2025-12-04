@@ -1,0 +1,32 @@
+﻿@{
+    ViewBag.Title = "Chat with your files";
+}
+
+<div class="container mt-4">
+    <h3>Chat with indexed files</h3>
+
+    <form asp-action="Chat" method="post">
+        <div class="mb-3">
+            <input name="question" class="form-control" placeholder="Ask something about your files..." />
+        </div>
+        <button class="btn btn-dark">Ask</button>
+    </form>
+
+    @if (ViewBag.Answer != null)
+    {
+        <div class="card mt-3 p-3">
+            <h5>Question</h5>
+            <p>@ViewBag.Question</p>
+            <h5>Answer</h5>
+            <p>@ViewBag.Answer</p>
+
+            <h6>Used contexts (top results):</h6>
+            <ul>
+                @foreach (var c in (List<string>)ViewBag.Contexts)
+                {
+                    <li>@c</li>
+                }
+            </ul>
+        </div>
+    }
+</div>
